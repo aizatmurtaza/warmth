@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Animation Concepts — Warmth</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --amber: #F59E0B;
+  --cream: #FFF8F0;
+  --dark: #1A0F0A;
+  --glass: rgba(255,248,240,0.08);
+  --glass-border: rgba(255,248,240,0.15);
+}
+body {
+  background: #0e0806;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--cream);
+  padding: 24px 16px 60px;
+}
+h1 { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 600; margin-bottom: 4px; }
+h1 span { color: var(--amber); }
+.subtitle { font-size: 13px; color: rgba(255,248,240,0.45); margin-bottom: 32px; font-weight: 300; }
+.concept { margin-bottom: 40px; }
+.concept-label { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); margin-bottom: 6px; }
+.concept-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; margin-bottom: 12px; }
+
+.stage {
+  position: relative;
+  width: 100%; max-width: 340px; height: 220px;
+  border-radius: 20px; overflow: hidden;
+  background: #1a0f0a;
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.stage-bg { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0.55; }
+.stage-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(26,15,10,0.85) 0%, transparent 60%); }
+.stage-label { position: absolute; bottom: 14px; left: 16px; font-family: 'Cormorant Garamond', serif; font-size: 17px; font-weight: 600; color: var(--cream); z-index: 2; }
+.tap-hint {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 11px; font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase;
+  color: rgba(255,248,240,0.5); z-index: 2; pointer-events: none; transition: opacity 0.3s;
+  border: 1px solid rgba(255,248,240,0.2); padding: 6px 14px; border-radius: 20px;
+  backdrop-filter: blur(6px); background: rgba(255,248,240,0.06);
+}
+.stage.triggered .tap-hint { opacity: 0; }
+
+/* shared canvas/layer styles */
+.anim-canvas { position: absolute; inset: 0; pointer-events: none; z-index: 10; width: 100%; height: 100%; }
+.anim-layer  { position: absolute; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+
+/* Domino people */
+.person { position: absolute; bottom: 45px; width: 18px; height: 32px; opacity: 0; }
+.person-head { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); margin: 0 auto 2px; }
+.person-body { width: 10px; height: 14px; background: rgba(245,158,11,0.8); border-radius: 3px; margin: 0 auto; position: relative; }
+.person-arm { position: absolute; top: 4px; width: 10px; height: 2px; background: rgba(245,158,11,0.8); border-radius: 2px; transform-origin: left center; }
+.person-arm.right { left: 10px; }
+.person-arm.left  { right: 10px; transform-origin: right center; }
+.person-legs { display: flex; gap: 3px; justify-content: center; margin-top: 2px; }
+.person-leg { width: 4px; height: 8px; background: rgba(245,158,11,0.7); border-radius: 2px; }
+
+/* Cranes */
+.crane { position: absolute; opacity: 0; filter: drop-shadow(0 0 6px rgba(245,158,11,0.7)); }
+
+/* Sunrise */
+.sun-circle { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,220,100,1) 0%, rgba(245,158,11,0.8) 40%, transparent 70%); transform: scale(0); }
+.ray { position: absolute; background: linear-gradient(to top, rgba(255,200,50,0.6), transparent); transform-origin: bottom center; opacity: 0; }
+
+/* Constellation */
+.const-word { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 600; color: rgba(255,220,100,0.9); letter-spacing: 4px; text-transform: uppercase; opacity: 0; text-shadow: 0 0 20px rgba(245,158,11,0.8); }
+
+/* Globe */
+.globe-wrap { position: relative; opacity: 0; transform: scale(0.3); }
+.globe-ripple { position: absolute; top: 50%; left: 50%; border-radius: 50%; border: 2px solid rgba(245,158,11,0.8); transform: translate(-50%,-50%) scale(0); opacity: 0; }
+
+/* World light */
+.world-dark { position: absolute; inset: 0; background: #06030a; opacity: 0; border-radius: 20px; }
+.world-text { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; padding-bottom: 18px; font-family: 'Cormorant Garamond', serif; font-size: 15px; font-weight: 400; font-style: italic; color: rgba(255,248,240,0.9); letter-spacing: 0.3px; opacity: 0; text-shadow: 0 0 12px rgba(245,158,11,0.5); }
+</style>
+</head>
+<body>
+
+<h1>warm<span>th</span></h1>
+<p class="subtitle">Double-tap animation concepts — tap each card to preview</p>
+
+<!-- 1 -->
+<div class="concept">
+  <div class="concept-label">Concept 01</div>
+  <div class="concept-title">Seed Burst</div>
+  <div class="stage" id="stage1" onclick="triggerSeedBurst(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c1demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <canvas class="anim-canvas" id="seedCanvas"></canvas>
+    <div class="stage-label">Town rebuilds together</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="concept">
+  <div class="concept-label">Concept 02</div>
+  <div class="concept-title">Domino of People</div>
+  <div class="stage" id="stage2" onclick="triggerDomino(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c2demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <div class="anim-layer" id="dominoLayer"></div>
+    <div class="stage-label">Kindness passed forward</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="concept">
+  <div class="concept-label">Concept 03</div>
+  <div class="concept-title">Paper Crane Flock</div>
+  <div class="stage" id="stage3" onclick="triggerCranes(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c3demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <div class="anim-layer" id="cranesLayer"></div>
+    <div class="stage-label">1,000 wishes take flight</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="concept">
+  <div class="concept-label">Concept 04</div>
+  <div class="concept-title">Sun Rise</div>
+  <div class="stage" id="stage4" onclick="triggerSunrise(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c4demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <div class="anim-layer" id="sunriseLayer" style="border-radius:20px;"></div>
+    <div class="stage-label">A new day dawns</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="concept">
+  <div class="concept-label">Concept 05</div>
+  <div class="concept-title">Constellation Spark</div>
+  <div class="stage" id="stage5" onclick="triggerConstellation(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c5demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <div class="anim-layer" id="constLayer">
+      <canvas class="anim-canvas" id="constCanvas"></canvas>
+      <div class="const-word" id="constWord">Hope</div>
+    </div>
+    <div class="stage-label">We are all connected</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<!-- 6 -->
+<div class="concept">
+  <div class="concept-label">Concept 06</div>
+  <div class="concept-title">Ripple Globe</div>
+  <div class="stage" id="stage6" onclick="triggerGlobe(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c6demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <div class="anim-layer" style="display:flex;align-items:center;justify-content:center;" id="globeLayer">
+      <div class="globe-wrap" id="globeWrap">
+        <svg width="90" height="90" viewBox="0 0 90 90" id="globeSvg">
+          <defs>
+            <radialGradient id="globeGrad" cx="40%" cy="35%">
+              <stop offset="0%" stop-color="#6EE7B7"/>
+              <stop offset="60%" stop-color="#2563EB"/>
+              <stop offset="100%" stop-color="#1e3a5f"/>
+            </radialGradient>
+            <clipPath id="globeClip"><circle cx="45" cy="45" r="40"/></clipPath>
+          </defs>
+          <circle cx="45" cy="45" r="40" fill="url(#globeGrad)" opacity="0.9"/>
+          <g clip-path="url(#globeClip)" stroke="rgba(255,255,255,0.15)" stroke-width="0.7" fill="none">
+            <ellipse cx="45" cy="45" rx="40" ry="12"/>
+            <ellipse cx="45" cy="45" rx="40" ry="26"/>
+            <line x1="5" y1="45" x2="85" y2="45"/>
+            <line x1="45" y1="5" x2="45" y2="85"/>
+          </g>
+          <g clip-path="url(#globeClip)" fill="rgba(100,200,130,0.55)">
+            <ellipse cx="32" cy="34" rx="10" ry="14"/>
+            <ellipse cx="55" cy="32" rx="12" ry="9"/>
+            <ellipse cx="60" cy="52" rx="7" ry="10"/>
+            <ellipse cx="24" cy="55" rx="6" ry="8"/>
+            <ellipse cx="70" cy="38" rx="4" ry="5"/>
+          </g>
+          <circle cx="45" cy="45" r="40" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+          <ellipse cx="36" cy="33" rx="12" ry="8" fill="rgba(255,255,255,0.12)"/>
+        </svg>
+        <div class="globe-ripple" id="gr1" style="width:80px;height:80px;"></div>
+        <div class="globe-ripple" id="gr2" style="width:110px;height:110px;"></div>
+        <div class="globe-ripple" id="gr3" style="width:140px;height:140px;"></div>
+      </div>
+    </div>
+    <div class="stage-label">Signal sent worldwide</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<!-- 7 -->
+<div class="concept">
+  <div class="concept-label">Concept 07 — World Class</div>
+  <div class="concept-title">The Light We Pass</div>
+  <div class="stage" id="stage7" onclick="triggerWorldLight(this)">
+    <div class="stage-bg" style="background-image:url('https://picsum.photos/seed/c7demo/400/300')"></div>
+    <div class="stage-overlay"></div>
+    <div class="anim-layer" id="worldLayer" style="border-radius:20px;">
+      <div class="world-dark" id="worldDark"></div>
+      <canvas class="anim-canvas" id="worldCanvas"></canvas>
+      <div class="world-text" id="worldText">One more light in the world.</div>
+    </div>
+    <div class="stage-label">Good news, amplified</div>
+    <div class="tap-hint">Tap to preview</div>
+  </div>
+</div>
+
+<script>
+// ── Utilities ─────────────────────────────────────────────
+function lerp(a, b, t) { return a + (b - a) * t; }
+function rand(min, max) { return Math.random() * (max - min) + min; }
+function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInOut(t) { return t < 0.5 ? 2*t*t : -1+(4-2*t)*t; }
+
+function animate(fn, duration, onDone) {
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.min((now - start) / duration, 1);
+    fn(t);
+    if (t < 1) requestAnimationFrame(frame);
+    else if (onDone) onDone();
+  }
+  requestAnimationFrame(frame);
+}
+
+function clearChildren(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+// ── 1. SEED BURST ─────────────────────────────────────────
+let seedBusy = false;
+function triggerSeedBurst(stage) {
+  if (seedBusy) return;
+  seedBusy = true;
+  stage.classList.add('triggered');
+
+  const canvas = document.getElementById('seedCanvas');
+  const rect = stage.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+  const cx = rect.width / 2, cy = rect.height * 0.58;
+
+  const stems = Array.from({length: 14}, (_, i) => ({
+    angle: (i / 14) * Math.PI * 2 + rand(-0.15, 0.15),
+    length: rand(38, 85),
+    width: rand(1.5, 3),
+    color: 'hsl(' + rand(80,140) + ',70%,' + rand(45,65) + '%)',
+    petals: (rand(3,6)|0),
+    petalColor: 'hsl(' + rand(18,55) + ',90%,' + rand(58,78) + '%)',
+    delay: rand(0, 0.35),
+  }));
+
+  animate(t => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stems.forEach(s => {
+      const st = Math.max(0, (t - s.delay) / (1 - s.delay));
+      if (st <= 0) return;
+      const prog = easeOut(Math.min(st * 1.5, 1));
+      const ex = cx + Math.cos(s.angle) * s.length * prog;
+      const ey = cy + Math.sin(s.angle) * s.length * prog;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey);
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.width; ctx.lineCap = 'round'; ctx.stroke();
+      if (prog > 0.65) {
+        const bp = (prog - 0.65) / 0.35;
+        const bSize = bp * rand(7, 13);
+        for (let p = 0; p < s.petals; p++) {
+          const pa = (p / s.petals) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.ellipse(
+            lerp(ex, ex + Math.cos(pa)*bSize, 0.6),
+            lerp(ey, ey + Math.sin(pa)*bSize, 0.6),
+            bSize * 0.5, bSize * 0.32, pa, 0, Math.PI * 2
+          );
+          ctx.fillStyle = s.petalColor + Math.round(bp * 210).toString(16).padStart(2,'0');
+          ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(ex, ey, bSize * 0.28, 0, Math.PI*2);
+        ctx.fillStyle = '#fff8d0'; ctx.fill();
+      }
+    });
+    if (t > 0.55) {
+      stems.forEach(s => {
+        const pt = (t - 0.55) / 0.45;
+        const px = cx + Math.cos(s.angle + 0.4) * s.length * (1 + pt * 0.5);
+        const py = cy + Math.sin(s.angle + 0.4) * s.length * (1 + pt * 0.5) - pt * 28;
+        ctx.beginPath(); ctx.ellipse(px, py, 4, 2.5, s.angle, 0, Math.PI*2);
+        ctx.fillStyle = s.petalColor + Math.round((1-pt) * 190).toString(16).padStart(2,'0');
+        ctx.fill();
+      });
+    }
+    if (t > 0.72) {
+      ctx.fillStyle = 'rgba(26,15,10,' + ((t-0.72)/0.28*0.92) + ')';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }, 1900, () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stage.classList.remove('triggered');
+    seedBusy = false;
+  });
+}
+
+// ── 2. DOMINO PEOPLE ──────────────────────────────────────
+let dominoBusy = false;
+function triggerDomino(stage) {
+  if (dominoBusy) return;
+  dominoBusy = true;
+  stage.classList.add('triggered');
+
+  const layer = document.getElementById('dominoLayer');
+  clearChildren(layer);
+  const count = 8;
+  const spacing = stage.offsetWidth / (count + 1);
+  const armRefs = [];
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'person';
+    p.style.left = (spacing * (i+1) - 9) + 'px';
+
+    const head = document.createElement('div'); head.className = 'person-head';
+    const body = document.createElement('div'); body.className = 'person-body';
+    const armR = document.createElement('div'); armR.className = 'person-arm right';
+    const armL = document.createElement('div'); armL.className = 'person-arm left';
+    body.appendChild(armR); body.appendChild(armL);
+    const legs = document.createElement('div'); legs.className = 'person-legs';
+    const l1 = document.createElement('div'); l1.className = 'person-leg';
+    const l2 = document.createElement('div'); l2.className = 'person-leg';
+    legs.appendChild(l1); legs.appendChild(l2);
+    p.appendChild(head); p.appendChild(body); p.appendChild(legs);
+    layer.appendChild(p);
+    armRefs.push(armR);
+
+    setTimeout(() => {
+      p.style.opacity = '1'; p.style.transition = 'opacity 0.2s';
+      setTimeout(() => {
+        armR.style.transition = 'transform 0.15s';
+        armR.style.transform = 'rotate(-70deg)';
+        setTimeout(() => { armR.style.transform = 'rotate(-20deg)'; }, 130);
+        setTimeout(() => { armR.style.transform = 'rotate(-80deg)'; }, 260);
+        setTimeout(() => { armR.style.transform = 'rotate(-30deg)'; }, 390);
+        setTimeout(() => { armR.style.transform = 'rotate(0deg)'; }, 520);
+      }, 100);
+    }, i * 180);
+  }
+
+  setTimeout(() => {
+    layer.style.transition = 'opacity 0.5s'; layer.style.opacity = '0';
+    setTimeout(() => {
+      clearChildren(layer); layer.style.opacity = '1';
+      stage.classList.remove('triggered'); dominoBusy = false;
+    }, 500);
+  }, count * 180 + 900);
+}
+
+// ── 3. PAPER CRANES ───────────────────────────────────────
+let cranesBusy = false;
+function triggerCranes(stage) {
+  if (cranesBusy) return;
+  cranesBusy = true;
+  stage.classList.add('triggered');
+
+  const layer = document.getElementById('cranesLayer');
+  clearChildren(layer);
+  const W = stage.offsetWidth, H = stage.offsetHeight;
+  const icons = ['🕊️','🕊️','🦋','🌸','🕊️'];
+
+  for (let i = 0; i < 16; i++) {
+    setTimeout(() => {
+      const crane = document.createElement('div');
+      crane.className = 'crane';
+      crane.textContent = icons[i % icons.length];
+      crane.style.fontSize = rand(13, 24) + 'px';
+      const sx = rand(W*0.15, W*0.85), sy = H * 0.72;
+      crane.style.left = sx + 'px'; crane.style.top = sy + 'px';
+      layer.appendChild(crane);
+
+      const tx = sx + rand(-70, 70), ty = rand(-20, H * 0.18);
+      const dur = rand(900, 1500);
+      crane.style.opacity = '1';
+      crane.style.transition = 'left '+dur+'ms cubic-bezier(.2,.8,.4,1), top '+dur+'ms cubic-bezier(.2,.8,.4,1), opacity '+Math.round(dur*0.35)+'ms '+Math.round(dur*0.65)+'ms ease';
+
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        crane.style.left = tx + 'px'; crane.style.top = ty + 'px'; crane.style.opacity = '0';
+      }));
+      setTimeout(() => { if (crane.parentNode) crane.parentNode.removeChild(crane); }, dur + 300);
+    }, i * 75);
+  }
+
+  setTimeout(() => {
+    stage.classList.remove('triggered'); cranesBusy = false;
+  }, 16 * 75 + 1600);
+}
+
+// ── 4. SUNRISE ────────────────────────────────────────────
+let sunriseBusy = false;
+function triggerSunrise(stage) {
+  if (sunriseBusy) return;
+  sunriseBusy = true;
+  stage.classList.add('triggered');
+
+  const layer = document.getElementById('sunriseLayer');
+  clearChildren(layer);
+  layer.style.background = 'transparent';
+  const W = stage.offsetWidth, H = stage.offsetHeight;
+
+  const glow = document.createElement('div');
+  glow.style.cssText = 'position:absolute;inset:0;background:radial-gradient(ellipse at 50% 85%, rgba(245,158,11,0.35) 0%, transparent 65%);opacity:0;';
+  layer.appendChild(glow);
+
+  const sun = document.createElement('div');
+  sun.className = 'sun-circle';
+  const sz = Math.min(W, H) * 1.5;
+  sun.style.cssText = 'position:absolute;width:'+sz+'px;height:'+sz+'px;left:'+((W-sz)/2)+'px;bottom:'+(-(sz*0.55))+'px;opacity:0;';
+  layer.appendChild(sun);
+
+  const rayCount = 14;
+  const rays = [];
+  for (let i = 0; i < rayCount; i++) {
+    const ray = document.createElement('div');
+    ray.className = 'ray';
+    const angle = (i / rayCount) * 360;
+    const rLen = rand(48, 95);
+    ray.style.cssText = 'position:absolute;width:3px;height:'+rLen+'px;bottom:'+(H*0.28)+'px;left:'+(W/2)+'px;transform:rotate('+angle+'deg) translateX(-50%);transform-origin:bottom center;opacity:0;';
+    layer.appendChild(ray);
+    rays.push({ el: ray, angle, delay: i / rayCount * 0.25 });
+  }
+
+  animate(t => {
+    if (t < 0.65) {
+      const st = easeOut(t / 0.65);
+      sun.style.transform = 'scale('+st+') translateY('+(1-st)*55+'px)';
+      sun.style.opacity = st.toString();
+    } else {
+      sun.style.opacity = (1 - (t-0.65)/0.35).toString();
+    }
+    glow.style.opacity = (Math.sin(t * Math.PI) * 0.85).toString();
+
+    rays.forEach((r) => {
+      const rt = Math.max(0, t - r.delay);
+      if (rt > 0 && t < 0.72) {
+        r.el.style.opacity = (Math.sin(rt / 0.72 * Math.PI) * 0.5).toString();
+      } else {
+        r.el.style.opacity = '0';
+      }
+    });
+
+    if (t > 0.12 && t < 0.75) {
+      const fade = Math.sin((t-0.12)/0.63 * Math.PI);
+      layer.style.background = 'rgba(255,175,45,'+fade*0.17+')';
+    } else {
+      layer.style.background = 'transparent';
+    }
+  }, 2100, () => {
+    clearChildren(layer);
+    layer.style.background = 'transparent';
+    stage.classList.remove('triggered');
+    sunriseBusy = false;
+  });
+}
+
+// ── 5. CONSTELLATION ──────────────────────────────────────
+let constBusy = false;
+const WORDS = ['Hope','Joy','Kind','Love','Rise','Warm'];
+let constIdx = 0;
+
+function triggerConstellation(stage) {
+  if (constBusy) return;
+  constBusy = true;
+  stage.classList.add('triggered');
+
+  const canvas = document.getElementById('constCanvas');
+  const wordEl = document.getElementById('constWord');
+  wordEl.textContent = WORDS[constIdx++ % WORDS.length];
+  wordEl.style.transition = 'none'; wordEl.style.opacity = '0';
+
+  const rect = stage.getBoundingClientRect();
+  canvas.width = rect.width; canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const stars = Array.from({length: 30}, () => ({
+    x: rand(W*0.06, W*0.94), y: rand(H*0.06, H*0.88),
+    r: rand(1.5, 4), delay: rand(0, 0.5),
+    phase: rand(0, Math.PI*2),
+  }));
+
+  const conns = [];
+  stars.forEach((s, i) => {
+    stars.forEach((q, j) => {
+      if (j <= i) return;
+      if (Math.hypot(s.x-q.x, s.y-q.y) < 72 && conns.filter(c=>c.i===i||c.j===i).length < 3)
+        conns.push({i, j});
+    });
+  });
+
+  const dur = 2700;
+  animate(t => {
+    ctx.clearRect(0, 0, W, H);
+    conns.forEach(({i, j}) => {
+      const ta = Math.max(0, (t - stars[i].delay*0.7) / 0.45);
+      const tb = Math.max(0, (t - stars[j].delay*0.7) / 0.45);
+      const cp = Math.min(1, (ta+tb)/2);
+      if (cp <= 0) return;
+      const fade = t > 0.76 ? 1-(t-0.76)/0.24 : 1;
+      ctx.beginPath();
+      ctx.moveTo(stars[i].x, stars[i].y);
+      ctx.lineTo(lerp(stars[i].x, stars[j].x, easeOut(Math.min(cp*1.4,1))),
+                 lerp(stars[i].y, stars[j].y, easeOut(Math.min(cp*1.4,1))));
+      ctx.strokeStyle = 'rgba(245,200,80,'+(cp*0.3*fade)+')';
+      ctx.lineWidth = 0.7; ctx.stroke();
+    });
+    stars.forEach(s => {
+      const st = Math.max(0, (t - s.delay) / (1-s.delay));
+      if (st <= 0) return;
+      const ep = easeOut(Math.min(st*2,1));
+      const twinkle = 0.75 + 0.25 * Math.sin(t*7 + s.phase);
+      const fade = t > 0.76 ? 1-(t-0.76)/0.24 : 1;
+      const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r*4.5*ep);
+      g.addColorStop(0, 'rgba(255,230,100,'+(0.75*twinkle*fade)+')');
+      g.addColorStop(1, 'transparent');
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r*4.5*ep, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r*ep*twinkle, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,245,200,'+(ep*fade)+')'; ctx.fill();
+    });
+  }, dur);
+
+  setTimeout(() => { wordEl.style.transition = 'opacity 0.6s'; wordEl.style.opacity = '1'; }, 750);
+  setTimeout(() => { wordEl.style.opacity = '0'; }, 1950);
+  setTimeout(() => {
+    const canvas2 = document.getElementById('constCanvas');
+    if (canvas2) canvas2.getContext('2d').clearRect(0, 0, canvas2.width, canvas2.height);
+    stage.classList.remove('triggered'); constBusy = false;
+  }, dur);
+}
+
+// ── 6. RIPPLE GLOBE ───────────────────────────────────────
+let globeBusy = false;
+function triggerGlobe(stage) {
+  if (globeBusy) return;
+  globeBusy = true;
+  stage.classList.add('triggered');
+
+  const wrap = document.getElementById('globeWrap');
+  const svg  = document.getElementById('globeSvg');
+  const ripples = ['gr1','gr2','gr3'].map(id => document.getElementById(id));
+
+  // Reset
+  wrap.style.transition = 'none'; wrap.style.opacity = '0'; wrap.style.transform = 'scale(0.3)';
+  ripples.forEach(r => { r.style.transition = 'none'; r.style.transform = 'translate(-50%,-50%) scale(0)'; r.style.opacity = '0'; });
+
+  requestAnimationFrame(() => {
+    wrap.style.transition = 'opacity 0.4s, transform 0.55s cubic-bezier(.34,1.56,.64,1)';
+    wrap.style.opacity = '1'; wrap.style.transform = 'scale(1)';
+
+    let angle = 0;
+    const rot = setInterval(() => { angle += 1.5; svg.style.transform = 'rotateY('+angle+'deg)'; }, 16);
+
+    ripples.forEach((r, i) => {
+      setTimeout(() => {
+        r.style.transition = 'transform 1.1s cubic-bezier(.2,.8,.3,1), opacity 0.3s, opacity 0.5s '+(i*0.2+0.5)+'s';
+        r.style.transform = 'translate(-50%,-50%) scale(1)'; r.style.opacity = '0.75';
+        setTimeout(() => { r.style.opacity = '0'; }, i*220+480);
+      }, 280 + i*210);
+    });
+
+    setTimeout(() => {
+      clearInterval(rot);
+      wrap.style.transition = 'opacity 0.45s, transform 0.45s ease-in';
+      wrap.style.opacity = '0'; wrap.style.transform = 'scale(0.5)';
+      setTimeout(() => {
+        wrap.style.transform = 'scale(0.3)';
+        stage.classList.remove('triggered'); globeBusy = false;
+      }, 450);
+    }, 2300);
+  });
+}
+
+// ── 7. THE LIGHT WE PASS ──────────────────────────────────
+let worldBusy = false;
+
+const WORLD_PTS = [
+  [0.13,0.25],[0.18,0.28],[0.14,0.32],[0.20,0.35],[0.24,0.38],[0.16,0.38],
+  [0.22,0.42],[0.26,0.42],[0.22,0.48],[0.24,0.50],
+  [0.26,0.55],[0.28,0.58],[0.30,0.62],[0.27,0.66],[0.25,0.70],[0.29,0.55],[0.32,0.60],
+  [0.44,0.22],[0.46,0.25],[0.48,0.23],[0.50,0.26],[0.52,0.25],[0.47,0.28],[0.49,0.30],[0.43,0.28],
+  [0.47,0.38],[0.49,0.42],[0.50,0.46],[0.48,0.52],[0.51,0.56],[0.46,0.44],[0.53,0.40],
+  [0.55,0.32],[0.57,0.35],[0.59,0.33],
+  [0.56,0.20],[0.60,0.22],[0.64,0.20],[0.68,0.22],[0.72,0.21],[0.58,0.26],[0.62,0.27],
+  [0.62,0.36],[0.64,0.38],[0.66,0.36],[0.65,0.40],
+  [0.70,0.40],[0.72,0.44],[0.74,0.42],[0.76,0.46],
+  [0.72,0.30],[0.74,0.28],[0.76,0.32],[0.78,0.30],[0.75,0.26],
+  [0.80,0.28],[0.82,0.30],
+  [0.78,0.62],[0.80,0.64],[0.82,0.60],[0.76,0.66],
+];
+
+function triggerWorldLight(stage) {
+  if (worldBusy) return;
+  worldBusy = true;
+  stage.classList.add('triggered');
+
+  const dark   = document.getElementById('worldDark');
+  const canvas = document.getElementById('worldCanvas');
+  const textEl = document.getElementById('worldText');
+
+  const rect = stage.getBoundingClientRect();
+  canvas.width = rect.width; canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  dark.style.transition = 'none'; dark.style.opacity = '0';
+  textEl.style.transition = 'none'; textEl.style.opacity = '0';
+
+  const pts = WORLD_PTS.map(([nx, ny]) => ({
+    x: nx * W, y: ny * H,
+    delay: rand(0.08, 0.62),
+    r: rand(1.8, 4.0),
+    warmth: rand(0, 1),
+    phase: rand(0, Math.PI * 2),
+  }));
+
+  const conns = [];
+  pts.forEach((p, i) => {
+    pts.forEach((q, j) => {
+      if (j <= i) return;
+      if (Math.hypot(p.x-q.x, p.y-q.y) < W * 0.13) conns.push({i, j});
+    });
+  });
+
+  const ox = W * 0.5, oy = H * 0.52;
+  const TOTAL = 3200;
+
+  setTimeout(() => { textEl.style.transition = 'opacity 0.7s'; textEl.style.opacity = '1'; }, 2000);
+  setTimeout(() => { textEl.style.opacity = '0'; }, 2700);
+
+  animate(t => {
+    ctx.clearRect(0, 0, W, H);
+
+    // Darken
+    const darkAmt = t < 0.11 ? easeInOut(t/0.11)*0.93
+                  : t > 0.83 ? (1-easeInOut((t-0.83)/0.17))*0.93 : 0.93;
+    dark.style.opacity = darkAmt.toString();
+
+    // Origin ember
+    if (t >= 0.11) {
+      const et = Math.min((t-0.11)/0.09, 1);
+      const pulse = 0.72 + 0.28 * Math.sin(t * 20);
+      const es = easeOut(et) * 16 * pulse;
+      if (es > 0) {
+        const g = ctx.createRadialGradient(ox, oy, 0, ox, oy, es*3.5);
+        g.addColorStop(0, 'rgba(255,220,100,'+et*0.95+')');
+        g.addColorStop(0.4, 'rgba(245,158,11,'+et*0.55+')');
+        g.addColorStop(1, 'transparent');
+        ctx.beginPath(); ctx.arc(ox, oy, es*3.5, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+        ctx.beginPath(); ctx.arc(ox, oy, es*0.38, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,248,220,'+et+')'; ctx.fill();
+      }
+    }
+
+    // Bloom phase
+    if (t >= 0.20) {
+      const bt = (t - 0.20) / 0.60;
+
+      conns.forEach(({i, j}) => {
+        const da = Math.min(pts[i].delay, pts[j].delay);
+        const cp = Math.max(0, (bt - da) / 0.38);
+        if (cp <= 0) return;
+        const fade = t > 0.79 ? 1-(t-0.79)/0.21 : 1;
+        ctx.beginPath();
+        ctx.moveTo(pts[i].x, pts[i].y);
+        ctx.lineTo(lerp(pts[i].x, pts[j].x, easeOut(Math.min(cp,1))),
+                   lerp(pts[i].y, pts[j].y, easeOut(Math.min(cp,1))));
+        ctx.strokeStyle = 'rgba(245,200,80,'+(0.14*fade*Math.min(cp,1))+')';
+        ctx.lineWidth = 0.65; ctx.stroke();
+      });
+
+      pts.forEach(p => {
+        const ap = Math.max(0, (bt - p.delay) / 0.22);
+        if (ap <= 0) return;
+        const ep = easeOut(Math.min(ap, 1));
+        const fade = t > 0.79 ? 1-(t-0.79)/0.21 : 1;
+        let pulse = 1;
+        if (t >= 0.68 && t <= 0.83) {
+          pulse = 0.78 + 0.52 * Math.sin(((t-0.68)/0.15) * Math.PI);
+        } else {
+          pulse = 0.85 + 0.15 * Math.sin(t * 5.5 + p.phase);
+        }
+        const hue = lerp(34, 56, p.warmth);
+        const glowR = p.r * 5.5 * ep * pulse;
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowR);
+        g.addColorStop(0, 'hsla('+hue+',95%,74%,'+(0.82*fade)+')');
+        g.addColorStop(0.35, 'hsla('+hue+',88%,58%,'+(0.38*fade)+')');
+        g.addColorStop(1, 'transparent');
+        ctx.beginPath(); ctx.arc(p.x, p.y, glowR, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r*0.48*ep, 0, Math.PI*2);
+        ctx.fillStyle = 'hsla('+hue+',100%,93%,'+(ep*fade)+')'; ctx.fill();
+      });
+    }
+
+    // Warm vignette on exit
+    if (t > 0.85) {
+      const vt = (t-0.85)/0.15;
+      const g = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, W*0.75);
+      g.addColorStop(0, 'rgba(245,158,11,'+(vt*0.07)+')');
+      g.addColorStop(1, 'transparent');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }, TOTAL, () => {
+    ctx.clearRect(0, 0, W, H);
+    dark.style.opacity = '0'; textEl.style.opacity = '0';
+    stage.classList.remove('triggered'); worldBusy = false;
+  });
+}
+</script>
+</body>
+</html>

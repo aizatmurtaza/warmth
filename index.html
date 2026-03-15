@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Warmth — Feel Good News</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --amber: #F59E0B;
+            --rose: #FB7185;
+            --cream: #FFF8F0;
+            --dark: #1A0F0A;
+            --glass: rgba(255, 248, 240, 0.08);
+            --glass-border: rgba(255, 248, 240, 0.15);
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            background: var(--dark);
+            font-family: 'DM Sans', sans-serif;
+            color: var(--cream);
+        }
+
+        /* ── Top Navigation ── */
+        .top-nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            padding: 14px 16px 0;
+            background: linear-gradient(to bottom, rgba(26,15,10,0.92) 0%, transparent 100%);
+        }
+
+        .nav-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: var(--amber); }
+
+        .nav-icon-btn {
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+
+        .category-pills {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding-bottom: 10px;
+        }
+        .category-pills::-webkit-scrollbar { display: none; }
+
+        .pill {
+            flex-shrink: 0;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--glass-border);
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            color: var(--cream);
+            opacity: 0.75;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pill.active {
+            background: var(--amber);
+            border-color: var(--amber);
+            color: var(--dark);
+            opacity: 1;
+            font-weight: 600;
+        }
+
+        /* ── Feed ── */
+        .feed {
+            height: 100vh;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+        .feed::-webkit-scrollbar { display: none; }
+
+        /* ── Story Card ── */
+        .story-card {
+            position: relative;
+            height: 100vh;
+            width: 100%;
+            scroll-snap-align: start;
+            overflow: hidden;
+        }
+
+        .story-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            transform: scale(1.06);
+            transition: transform 6s ease;
+        }
+        .story-card.active .story-bg { transform: scale(1); }
+
+        .story-overlay {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(to top, rgba(26,15,10,0.97) 0%, rgba(26,15,10,0.5) 35%, rgba(26,15,10,0.15) 60%, transparent 100%),
+                linear-gradient(to bottom, rgba(26,15,10,0.65) 0%, transparent 28%);
+        }
+
+        .grain {
+            position: absolute;
+            inset: 0;
+            opacity: 0.035;
+            /* SVG noise as data URI */
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 200px 200px;
+            pointer-events: none;
+        }
+
+        /* ── Sunrise burst ── */
+        .sunrise-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 200;
+            overflow: hidden;
+        }
+        .sunrise-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ── Right Action Bar ── */
+        .action-bar {
+            position: absolute;
+            right: 12px;
+            bottom: 106px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+            z-index: 10;
+        }
+
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .action-icon {
+            width: 46px; height: 46px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            backdrop-filter: blur(12px);
+            transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), background 0.2s;
+        }
+        .action-btn:active .action-icon { transform: scale(0.86); }
+        .action-btn.liked .action-icon {
+            background: rgba(251,113,133,0.22);
+            border-color: var(--rose);
+        }
+        .action-btn.saved-active .action-icon {
+            background: rgba(245,158,11,0.22);
+            border-color: var(--amber);
+        }
+
+        .action-count {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--cream);
+            opacity: 0.8;
+        }
+
+        /* ── Story Content ── */
+        .story-content {
+            position: absolute;
+            bottom: 0; left: 0;
+            right: 68px;
+            padding: 20px 16px 95px;
+            z-index: 10;
+        }
+
+        .story-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .story-tag.community { background: rgba(245,158,11,0.2); color: #FCD34D; border: 1px solid rgba(245,158,11,0.35); }
+        .story-tag.nature    { background: rgba(52,211,153,0.18); color: #6EE7B7; border: 1px solid rgba(52,211,153,0.3); }
+        .story-tag.health    { background: rgba(251,113,133,0.18); color: #FCA5A5; border: 1px solid rgba(251,113,133,0.3); }
+        .story-tag.arts      { background: rgba(167,139,250,0.18); color: #C4B5FD; border: 1px solid rgba(167,139,250,0.3); }
+        .story-tag.science   { background: rgba(56,189,248,0.18); color: #7DD3FC; border: 1px solid rgba(56,189,248,0.3); }
+        .story-tag.animals   { background: rgba(249,115,22,0.18); color: #FDBA74; border: 1px solid rgba(249,115,22,0.3); }
+
+        .story-headline {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 30px;
+            font-weight: 600;
+            line-height: 1.18;
+            color: var(--cream);
+            margin-bottom: 10px;
+            letter-spacing: -0.3px;
+        }
+
+        .story-desc {
+            font-size: 13px;
+            font-weight: 300;
+            line-height: 1.65;
+            color: rgba(255,248,240,0.72);
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .story-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .source-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .source-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--amber);
+            animation: pulse 2.2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .source-name {
+            font-size: 11px;
+            font-weight: 500;
+            color: rgba(255,248,240,0.65);
+        }
+
+        .read-more-btn {
+            padding: 5px 13px;
+            background: var(--amber);
+            color: var(--dark);
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            letter-spacing: 0.2px;
+        }
+
+        /* ── Bottom Navigation ── */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 12px 0 22px;
+            background: linear-gradient(to top, rgba(26,15,10,0.96) 60%, transparent 100%);
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            opacity: 0.45;
+            transition: opacity 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .nav-btn.active { opacity: 1; }
+        .nav-label { font-size: 10px; font-weight: 500; color: var(--cream); }
+        .nav-btn.active .nav-label { color: var(--amber); }
+
+        /* ── Progress Dots ── */
+        .progress-dots {
+            position: fixed;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 50;
+        }
+        .dot {
+            width: 3px; height: 3px;
+            border-radius: 3px;
+            background: rgba(255,248,240,0.25);
+            transition: all 0.35s cubic-bezier(.34,1.56,.64,1);
+        }
+        .dot.active { height: 18px; background: var(--amber); }
+
+        /* ── Swipe hint ── */
+        .swipe-hint {
+            position: fixed;
+            bottom: 78px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            z-index: 50;
+            pointer-events: none;
+            animation: fadeHint 3.5s ease 1.2s both;
+        }
+        @keyframes fadeHint {
+            0%   { opacity: 0; transform: translateX(-50%) translateY(4px); }
+            20%  { opacity: 0.65; transform: translateX(-50%) translateY(0); }
+            80%  { opacity: 0.65; }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+        }
+        .swipe-hint span {
+            font-size: 10px;
+            color: rgba(255,248,240,0.45);
+            font-weight: 400;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        /* ── Toast ── */
+        #toast {
+            position: fixed;
+            bottom: 88px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(26,15,10,0.9);
+            color: rgba(255,248,240,0.9);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid rgba(255,248,240,0.14);
+            backdrop-filter: blur(12px);
+            z-index: 999;
+            white-space: nowrap;
+            transition: opacity 0.3s;
+            font-family: 'DM Sans', sans-serif;
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        /* ── Onboarding Overlay ── */
+        .onboarding-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: var(--dark);
+            overflow: hidden;
+        }
+        .onboarding-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .ob-step {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s cubic-bezier(.22,1,.36,1), transform 0.4s cubic-bezier(.22,1,.36,1);
+            transform: translateX(32px);
+        }
+        .ob-step.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateX(0);
+        }
+        .ob-step.exit {
+            opacity: 0;
+            transform: translateX(-32px);
+        }
+
+        /* Step 1 — Welcome */
+        .ob-welcome {
+            align-items: center;
+            justify-content: center;
+            padding: 40px 32px;
+            text-align: center;
+        }
+        .ob-glow {
+            position: absolute;
+            width: 340px; height: 340px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(245,158,11,0.18) 0%, transparent 70%);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -62%);
+            pointer-events: none;
+            animation: obGlowPulse 3s ease-in-out infinite;
+        }
+        @keyframes obGlowPulse {
+            0%, 100% { opacity: 0.6; transform: translate(-50%, -62%) scale(1); }
+            50%       { opacity: 1;   transform: translate(-50%, -62%) scale(1.1); }
+        }
+        .ob-logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 54px;
+            font-weight: 600;
+            letter-spacing: -1px;
+            margin-bottom: 14px;
+            position: relative;
+        }
+        .ob-logo span { color: var(--amber); }
+        .ob-tagline {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 22px;
+            font-style: italic;
+            color: rgba(255,248,240,0.6);
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+        .ob-sub {
+            font-size: 13px;
+            color: rgba(255,248,240,0.38);
+            font-weight: 300;
+            margin-bottom: 52px;
+            line-height: 1.7;
+        }
+        .ob-btn {
+            padding: 14px 52px;
+            background: var(--amber);
+            color: var(--dark);
+            border-radius: 32px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            letter-spacing: 0.2px;
+            transition: transform 0.15s cubic-bezier(.34,1.56,.64,1), box-shadow 0.2s;
+            box-shadow: 0 4px 28px rgba(245,158,11,0.38);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ob-btn:active { transform: scale(0.95); }
+
+        .ob-skip {
+            position: absolute;
+            top: 16px; right: 16px;
+            font-size: 13px;
+            color: rgba(255,248,240,0.32);
+            cursor: pointer;
+            padding: 8px;
+            z-index: 5;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Step 2 — Headline Picker */
+        .ob-picker { padding: 0; }
+        .ob-picker-header {
+            padding: 52px 20px 14px;
+            flex-shrink: 0;
+        }
+        .ob-step-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--amber);
+            margin-bottom: 8px;
+        }
+        .ob-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--cream);
+            margin-bottom: 5px;
+        }
+        .ob-hint {
+            font-size: 13px;
+            color: rgba(255,248,240,0.42);
+            font-weight: 300;
+        }
+        .ob-cards-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 12px 14px 110px;
+            overflow-y: auto;
+            flex: 1;
+            scrollbar-width: none;
+        }
+        .ob-cards-grid::-webkit-scrollbar { display: none; }
+
+        .ob-card {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            height: 200px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s cubic-bezier(.34,1.56,.64,1);
+            -webkit-tap-highlight-color: transparent;
+            background: #2a1a10;
+        }
+        .ob-card:active { transform: scale(0.96); }
+        .ob-card.selected {
+            border-color: var(--amber);
+            box-shadow: 0 0 0 1px rgba(245,158,11,0.25), 0 4px 18px rgba(245,158,11,0.22);
+        }
+        .ob-card-img {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+        }
+        .ob-card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(26,15,10,0.97) 0%, rgba(26,15,10,0.55) 50%, rgba(26,15,10,0.15) 100%);
+        }
+        .ob-card-tag {
+            position: absolute;
+            top: 10px; left: 10px;
+            padding: 4px 9px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .ob-card-headline {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            padding: 14px 12px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 20px;
+            font-weight: 600;
+            line-height: 1.25;
+            color: var(--cream);
+        }
+        .ob-card-check {
+            position: absolute;
+            top: 8px; right: 8px;
+            width: 22px; height: 22px;
+            background: var(--amber);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 0.2s, transform 0.25s cubic-bezier(.34,1.56,.64,1);
+        }
+        .ob-card.selected .ob-card-check {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .ob-continue-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            padding: 16px 20px 38px;
+            background: linear-gradient(to top, var(--dark) 55%, transparent);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.3s, transform 0.3s cubic-bezier(.22,1,.36,1);
+        }
+        .ob-continue-bar.visible {
+            pointer-events: all;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .ob-continue-btn {
+            width: 100%;
+            max-width: 320px;
+            padding: 14px;
+            background: var(--amber);
+            color: var(--dark);
+            border-radius: 32px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            font-family: 'DM Sans', sans-serif;
+            transition: transform 0.15s cubic-bezier(.34,1.56,.64,1);
+            box-shadow: 0 4px 24px rgba(245,158,11,0.4);
+            -webkit-tap-highlight-color: transparent;
+            text-align: center;
+        }
+        .ob-continue-btn:active { transform: scale(0.97); }
+        .ob-sel-count {
+            font-size: 12px;
+            color: rgba(255,248,240,0.38);
+        }
+
+        /* Step 3 — Gesture Guide */
+        .ob-gestures {
+            align-items: center;
+            justify-content: center;
+            padding: 40px 32px;
+            text-align: center;
+        }
+        .ob-gestures .ob-step-label { margin-bottom: 8px; }
+        .ob-gestures .ob-title      { margin-bottom: 5px; }
+        .ob-gestures .ob-hint       { margin-bottom: 44px; }
+
+        .gesture-list {
+            display: flex;
+            flex-direction: column;
+            gap: 26px;
+            width: 100%;
+            max-width: 280px;
+            margin-bottom: 48px;
+        }
+        .gesture-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            text-align: left;
+        }
+        .gesture-icon {
+            width: 52px; height: 52px;
+            border-radius: 16px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            backdrop-filter: blur(10px);
+        }
+        .gesture-text strong {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--cream);
+            margin-bottom: 2px;
+        }
+        .gesture-text span {
+            font-size: 12px;
+            color: rgba(255,248,240,0.42);
+            font-weight: 300;
+        }
+        .g-swipe { animation: gSwipe 2s ease-in-out infinite; }
+        @keyframes gSwipe {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-7px); }
+        }
+        .g-tap { animation: gTap 2s ease-in-out infinite; }
+        @keyframes gTap {
+            0%, 65%, 100% { transform: scale(1); opacity: 1; }
+            32%            { transform: scale(0.78); opacity: 0.65; }
+        }
+        .g-save { animation: gSave 2s ease-in-out 0.4s infinite; }
+        @keyframes gSave {
+            0%, 65%, 100% { transform: scale(1); }
+            32%            { transform: scale(1.22); }
+        }
+
+        /* Content entrance */
+        .story-card.active .story-content {
+            animation: slideUp 0.45s cubic-bezier(.22,1,.36,1) both;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(18px); opacity: 0; }
+            to   { transform: translateY(0);    opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Onboarding Overlay -->
+<div id="onboarding" class="onboarding-overlay">
+
+    <!-- Step 1: Welcome -->
+    <div class="ob-step ob-welcome active" id="ob-step-1">
+        <div class="ob-glow"></div>
+        <div class="ob-logo">warm<span>th</span></div>
+        <p class="ob-tagline">Good news, beautifully told.</p>
+        <p class="ob-sub">A daily dose of stories that warm the heart.</p>
+        <button class="ob-btn" id="ob-start-btn">Get Started</button>
+    </div>
+
+    <!-- Step 2: Headline Picker -->
+    <div class="ob-step ob-picker" id="ob-step-2">
+        <div class="ob-skip" id="ob-skip">Skip</div>
+        <div class="ob-picker-header">
+            <div class="ob-step-label">Step 1 of 2</div>
+            <h2 class="ob-title">Which stories catch your eye?</h2>
+            <p class="ob-hint">Pick your favorites — we'll show you more like these.</p>
+        </div>
+        <div class="ob-cards-grid" id="ob-grid"></div>
+        <div class="ob-continue-bar" id="ob-continue-bar">
+            <button class="ob-continue-btn" id="ob-continue-btn">Continue</button>
+            <span class="ob-sel-count" id="ob-sel-count"></span>
+        </div>
+    </div>
+
+    <!-- Step 3: Gesture Guide -->
+    <div class="ob-step ob-gestures" id="ob-step-3">
+        <div class="ob-step-label">Step 2 of 2</div>
+        <h2 class="ob-title">Here's how it works</h2>
+        <p class="ob-hint">Three gestures, that's all you need.</p>
+        <div class="gesture-list">
+            <div class="gesture-item">
+                <div class="gesture-icon">
+                    <svg class="g-swipe" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="rgba(255,248,240,0.85)" stroke-width="2.2">
+                        <path d="M12 19V5M5 12l7-7 7 7"/>
+                    </svg>
+                </div>
+                <div class="gesture-text">
+                    <strong>Swipe up to explore</strong>
+                    <span>Scroll through your personalized feed</span>
+                </div>
+            </div>
+            <div class="gesture-item">
+                <div class="gesture-icon">
+                    <svg class="g-tap" width="22" height="22" viewBox="0 0 24 24" fill="#FB7185" stroke="#FB7185" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                    </svg>
+                </div>
+                <div class="gesture-text">
+                    <strong>Double-tap to like</strong>
+                    <span>Show some love for stories that move you</span>
+                </div>
+            </div>
+            <div class="gesture-item">
+                <div class="gesture-icon">
+                    <svg class="g-save" width="22" height="22" viewBox="0 0 24 24" fill="rgba(245,158,11,0.85)" stroke="#F59E0B" stroke-width="2">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                    </svg>
+                </div>
+                <div class="gesture-text">
+                    <strong>Tap to save</strong>
+                    <span>Bookmark stories to read later</span>
+                </div>
+            </div>
+        </div>
+        <button class="ob-btn" id="ob-finish-btn">Start Reading</button>
+    </div>
+
+</div>
+
+<!-- Top Nav -->
+<nav class="top-nav">
+    <div class="nav-header">
+        <div class="logo">warm<span>th</span></div>
+        <div class="nav-icon-btn" aria-label="Search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,248,240,0.8)" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+        </div>
+    </div>
+    <div class="category-pills" id="pills"></div>
+</nav>
+
+<!-- Feed -->
+<div class="feed" id="feed"></div>
+
+<!-- Progress Dots -->
+<div class="progress-dots" id="progressDots"></div>
+
+<!-- Swipe Hint -->
+<div class="swipe-hint" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,248,240,0.4)" stroke-width="2">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+    </svg>
+    <span>swipe up</span>
+</div>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav" id="bottomNav"></nav>
+
+<script>
+    // ── Data ──────────────────────────────────────────────
+    const CATEGORIES = ['All', 'Community', 'Nature', 'Animals', 'Arts', 'Science', 'Health'];
+
+    const NAV_ITEMS = [
+        {
+            label: 'Home',
+            svgPath: 'M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+            filled: true,
+        },
+        {
+            label: 'Explore',
+            svgContent: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>',
+            filled: false,
+        },
+        {
+            label: 'Trending',
+            svgContent: '<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+            filled: false,
+        },
+        {
+            label: 'Saved',
+            svgContent: '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+            filled: false,
+        },
+    ];
+
+    const stories = [
+        {
+            imageQuery: 'volunteer,housing,community',
+            imageLock: 42,
+            tag: 'Community', tagClass: 'community',
+            headline: 'Town builds 100 homes for veterans in just 60 days',
+            desc: 'A small Ohio community rallied with local builders, volunteers, and donations to create an entire neighborhood for homeless veterans — completing the project months ahead of schedule.',
+            source: 'Good News Daily',
+            likes: '24.1K', comments: '1.8K', shares: '9.3K',
+            liked: false, saved: false,
+        },
+        {
+            imageQuery: 'lemonade,child,summer',
+            imageLock: 17,
+            tag: 'Community', tagClass: 'community',
+            headline: "8-year-old's lemonade stand raises $52,000 for cancer research",
+            desc: "After her grandmother's diagnosis, Mia Chen set up a stand outside her house every weekend for a year. Her story went viral and donations poured in from 40 countries.",
+            source: 'Upworthy',
+            likes: '187K', comments: '12.4K', shares: '44K',
+            liked: false, saved: false,
+        },
+        {
+            imageQuery: 'coral,reef,ocean,underwater',
+            imageLock: 88,
+            tag: 'Nature', tagClass: 'nature',
+            headline: 'Coral reef restoration is working 3× faster than expected',
+            desc: 'Marine biologists in the Florida Keys report their new grafting technique regenerates bleached reefs at triple the speed of traditional methods — offering real hope for ocean recovery.',
+            source: 'EcoWatch',
+            likes: '56.2K', comments: '3.1K', shares: '21K',
+            liked: false, saved: false,
+        },
+        {
+            imageQuery: 'dog,puppy,happy',
+            imageLock: 55,
+            tag: 'Animals', tagClass: 'animals',
+            headline: 'Italian village adopted every stray dog — now has a waiting list',
+            desc: "Maratea launched 'Adopt Don't Shop' three years ago. Today every dog has a loving home, and families across Europe are waitlisted to welcome the next rescued pup.",
+            source: 'The Dodo',
+            likes: '312K', comments: '28.6K', shares: '89K',
+            liked: false, saved: false,
+        },
+        {
+            imageQuery: 'piano,musician,concert',
+            imageLock: 31,
+            tag: 'Arts', tagClass: 'arts',
+            headline: "Subway busker's viral video leads to Carnegie Hall debut",
+            desc: 'James Whitmore, 67, played piano in Grand Central for 12 years. A video of his original composition hit 40M views, and Carnegie Hall offered him a sold-out evening concert.',
+            source: 'NPR Music',
+            likes: '94.7K', comments: '7.2K', shares: '31K',
+            liked: false, saved: false,
+        },
+        {
+            imageQuery: 'bakery,bread,artisan',
+            imageLock: 64,
+            tag: 'Community', tagClass: 'community',
+            headline: 'Bakery offers free bread to anyone who needs it, no questions asked',
+            desc: "For five years, Portland's Alma Bakery has kept a 'community shelf' stocked daily. Over 200,000 loaves later, owner Rosa Pham says it has become the heart of the neighborhood.",
+            source: 'Today',
+            likes: '143K', comments: '9.8K', shares: '52K',
+            liked: false, saved: false,
+        },
+    ];
+
+    // ── SVG helpers ───────────────────────────────────────
+    function makeSVG(attrs, children) {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        Object.entries(attrs).forEach(([k, v]) => svg.setAttribute(k, v));
+        children.forEach(child => {
+            const el = document.createElementNS('http://www.w3.org/2000/svg', child.tag);
+            Object.entries(child.attrs).forEach(([k, v]) => el.setAttribute(k, v));
+            svg.appendChild(el);
+        });
+        return svg;
+    }
+
+    function heartSVG(filled) {
+        return makeSVG(
+            { width: '21', height: '21', viewBox: '0 0 24 24',
+              fill: filled ? '#FB7185' : 'none',
+              stroke: filled ? '#FB7185' : 'rgba(255,248,240,0.9)',
+              'stroke-width': '2' },
+            [{ tag: 'path', attrs: { d: 'M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z' } }]
+        );
+    }
+
+    function commentSVG() {
+        return makeSVG(
+            { width: '21', height: '21', viewBox: '0 0 24 24', fill: 'none', stroke: 'rgba(255,248,240,0.9)', 'stroke-width': '2' },
+            [{ tag: 'path', attrs: { d: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' } }]
+        );
+    }
+
+    function shareSVG() {
+        const svg = makeSVG(
+            { width: '21', height: '21', viewBox: '0 0 24 24', fill: 'none', stroke: 'rgba(255,248,240,0.9)', 'stroke-width': '2' },
+            [
+                { tag: 'circle', attrs: { cx: '18', cy: '5',  r: '3' } },
+                { tag: 'circle', attrs: { cx: '6',  cy: '12', r: '3' } },
+                { tag: 'circle', attrs: { cx: '18', cy: '19', r: '3' } },
+                { tag: 'line',   attrs: { x1: '8.59',  y1: '13.51', x2: '15.42', y2: '17.49' } },
+                { tag: 'line',   attrs: { x1: '15.41', y1: '6.51',  x2: '8.59',  y2: '10.49' } },
+            ]
+        );
+        return svg;
+    }
+
+    function bookmarkSVG(filled) {
+        return makeSVG(
+            { width: '21', height: '21', viewBox: '0 0 24 24',
+              fill: filled ? 'rgba(245,158,11,0.9)' : 'none',
+              stroke: filled ? '#F59E0B' : 'rgba(255,248,240,0.9)',
+              'stroke-width': '2' },
+            [{ tag: 'path', attrs: { d: 'M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z' } }]
+        );
+    }
+
+    // ── Build action button ───────────────────────────────
+    function makeActionBtn(svgEl, countText, clickHandler, extraClass) {
+        const btn = document.createElement('div');
+        btn.className = 'action-btn' + (extraClass ? ' ' + extraClass : '');
+        btn.addEventListener('click', clickHandler);
+
+        const icon = document.createElement('div');
+        icon.className = 'action-icon';
+        icon.appendChild(svgEl);
+
+        const count = document.createElement('span');
+        count.className = 'action-count';
+        count.textContent = countText;
+
+        btn.appendChild(icon);
+        btn.appendChild(count);
+        return { btn, icon, count };
+    }
+
+    // ── Build card ────────────────────────────────────────
+    function buildCard(story, i) {
+        const card = document.createElement('div');
+        card.className = 'story-card' + (i === 0 ? ' active' : '');
+        card.id = 'card-' + i;
+
+        // Background
+        const bg = document.createElement('div');
+        bg.className = 'story-bg';
+        bg.style.backgroundImage = 'url(https://loremflickr.com/600/1000/' + story.imageQuery + '?lock=' + story.imageLock + ')';
+        card.appendChild(bg);
+
+        // Overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'story-overlay';
+        card.appendChild(overlay);
+
+        // Grain
+        const grain = document.createElement('div');
+        grain.className = 'grain';
+        card.appendChild(grain);
+
+        // Sunrise layer
+        const sunriseLayer = document.createElement('div');
+        sunriseLayer.className = 'sunrise-layer';
+        sunriseLayer.id = 'sunrise-' + i;
+        const sunriseCanvas = document.createElement('canvas');
+        sunriseCanvas.className = 'sunrise-canvas';
+        sunriseCanvas.id = 'sunrise-canvas-' + i;
+        sunriseLayer.appendChild(sunriseCanvas);
+        card.appendChild(sunriseLayer);
+
+        // Action bar
+        const actionBar = document.createElement('div');
+        actionBar.className = 'action-bar';
+
+        // Like button
+        const { btn: likeBtn, icon: likeIcon } = makeActionBtn(
+            heartSVG(story.liked),
+            story.likes,
+            () => toggleLike(i, document.getElementById('card-' + i)),
+            story.liked ? 'liked' : ''
+        );
+        likeBtn.id = 'like-btn-' + i;
+        actionBar.appendChild(likeBtn);
+
+        // Comment button
+        const { btn: commentBtn } = makeActionBtn(
+            commentSVG(),
+            story.comments,
+            () => showToast('Comments coming soon \u2728')
+        );
+        actionBar.appendChild(commentBtn);
+
+        // Share button
+        const { btn: shareBtn } = makeActionBtn(
+            shareSVG(),
+            story.shares,
+            () => handleShare(i)
+        );
+        actionBar.appendChild(shareBtn);
+
+        // Save button
+        const { btn: saveBtn } = makeActionBtn(
+            bookmarkSVG(story.saved),
+            'Save',
+            () => toggleSave(i),
+            story.saved ? 'saved-active' : ''
+        );
+        saveBtn.id = 'save-btn-' + i;
+        actionBar.appendChild(saveBtn);
+
+        card.appendChild(actionBar);
+
+        // Story content
+        const content = document.createElement('div');
+        content.className = 'story-content';
+
+        const tag = document.createElement('div');
+        tag.className = 'story-tag ' + story.tagClass;
+        tag.textContent = story.tag;
+        content.appendChild(tag);
+
+        const headline = document.createElement('h2');
+        headline.className = 'story-headline';
+        headline.textContent = story.headline;
+        content.appendChild(headline);
+
+        const desc = document.createElement('p');
+        desc.className = 'story-desc';
+        desc.textContent = story.desc;
+        content.appendChild(desc);
+
+        const meta = document.createElement('div');
+        meta.className = 'story-meta';
+
+        const badge = document.createElement('div');
+        badge.className = 'source-badge';
+        const dot = document.createElement('div');
+        dot.className = 'source-dot';
+        const srcName = document.createElement('span');
+        srcName.className = 'source-name';
+        srcName.textContent = story.source;
+        badge.appendChild(dot);
+        badge.appendChild(srcName);
+        meta.appendChild(badge);
+
+        const readBtn = document.createElement('button');
+        readBtn.className = 'read-more-btn';
+        readBtn.textContent = 'Read More';
+        readBtn.addEventListener('click', () => showToast('Full story coming soon \u2728'));
+        meta.appendChild(readBtn);
+
+        content.appendChild(meta);
+        card.appendChild(content);
+
+        // Double-tap to like
+        let lastTap = 0;
+        card.addEventListener('touchend', () => {
+            const now = Date.now();
+            if (now - lastTap < 280) toggleLike(i, card);
+            lastTap = now;
+        });
+
+        return card;
+    }
+
+    // ── Build category pills ──────────────────────────────
+    const pillsContainer = document.getElementById('pills');
+    CATEGORIES.forEach((cat, i) => {
+        const pill = document.createElement('div');
+        pill.className = 'pill' + (i === 0 ? ' active' : '');
+        pill.textContent = cat;
+        pill.addEventListener('click', () => {
+            document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            showToast('Filtering: ' + cat);
+        });
+        pillsContainer.appendChild(pill);
+    });
+
+    // ── Build bottom nav ──────────────────────────────────
+    const bottomNav = document.getElementById('bottomNav');
+    NAV_ITEMS.forEach((item, i) => {
+        const btn = document.createElement('div');
+        btn.className = 'nav-btn' + (i === 0 ? ' active' : '');
+
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '22');
+        svg.setAttribute('height', '22');
+        svg.setAttribute('viewBox', '0 0 24 24');
+
+        if (item.filled) {
+            svg.setAttribute('fill', i === 0 ? '#F59E0B' : 'rgba(255,248,240,0.5)');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', item.svgPath);
+            svg.appendChild(path);
+        } else {
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'rgba(255,248,240,0.5)');
+            svg.setAttribute('stroke-width', '2');
+            // Parse simple SVG content via DOMParser for static trusted content
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(
+                '<svg xmlns="http://www.w3.org/2000/svg">' + item.svgContent + '</svg>',
+                'image/svg+xml'
+            );
+            Array.from(doc.documentElement.childNodes).forEach(node => {
+                svg.appendChild(document.importNode(node, true));
+            });
+        }
+
+        const label = document.createElement('span');
+        label.className = 'nav-label';
+        label.textContent = item.label;
+
+        btn.appendChild(svg);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        });
+
+        bottomNav.appendChild(btn);
+    });
+
+    // ── Build feed ────────────────────────────────────────
+    const feed = document.getElementById('feed');
+    const progressDots = document.getElementById('progressDots');
+    let currentIndex = 0;
+
+    stories.forEach((story, i) => {
+        feed.appendChild(buildCard(story, i));
+
+        const dot = document.createElement('div');
+        dot.className = 'dot' + (i === 0 ? ' active' : '');
+        dot.id = 'dot-' + i;
+        progressDots.appendChild(dot);
+    });
+
+    // ── Scroll tracking ───────────────────────────────────
+    feed.addEventListener('scroll', () => {
+        const index = Math.round(feed.scrollTop / window.innerHeight);
+        if (index !== currentIndex) {
+            document.getElementById('card-' + currentIndex)?.classList.remove('active');
+            document.getElementById('dot-' + currentIndex)?.classList.remove('active');
+            currentIndex = index;
+            document.getElementById('card-' + currentIndex)?.classList.add('active');
+            document.getElementById('dot-' + currentIndex)?.classList.add('active');
+        }
+    }, { passive: true });
+
+    // ── Sunrise animation ─────────────────────────────────
+    const sunriseBusy = {};
+
+    function triggerSunrise(cardEl, idx) {
+        if (sunriseBusy[idx]) return;
+        sunriseBusy[idx] = true;
+
+        const canvas = document.getElementById('sunrise-canvas-' + idx);
+        const W = cardEl.offsetWidth;
+        const H = cardEl.offsetHeight;
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Sun rises from bottom-center
+        const sx = W / 2;
+        const sy = H;                      // horizon line
+        const sunMaxR = Math.max(W, H) * 0.75;
+        const rayCount = 16;
+        const rays = Array.from({length: rayCount}, (_, k) => ({
+            angle: (k / rayCount) * Math.PI * 2,
+            len:   H * 0.55 + Math.random() * H * 0.2,
+            width: 1.5 + Math.random() * 2.5,
+            delay: k / rayCount * 0.28,
+        }));
+
+        function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+        function easeInOut(t) { return t < 0.5 ? 2*t*t : -1+(4-2*t)*t; }
+
+        const DURATION = 2200;
+        const start = performance.now();
+
+        function frame(now) {
+            const t = Math.min((now - start) / DURATION, 1);
+            ctx.clearRect(0, 0, W, H);
+
+            // ── Phase 1 (0–0.5): sun rises + rays fan out ──
+            const riseT = Math.min(t / 0.5, 1);
+            const sunR  = easeOut(riseT) * sunMaxR;
+            // How far up the sun centre has risen (starts at sy, ends at H*0.55)
+            const sunY  = sy - easeOut(riseT) * H * 0.45;
+
+            // Warm screen wash
+            const washAlpha = Math.sin(t * Math.PI) * 0.22;
+            ctx.fillStyle = 'rgba(255,175,50,' + washAlpha + ')';
+            ctx.fillRect(0, 0, W, H);
+
+            // Rays (only upward half – clip so they don't show through bottom)
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, sy);
+            ctx.clip();
+            rays.forEach(r => {
+                const rt = Math.max(0, (t - r.delay) / (0.5 - r.delay + 0.01));
+                if (rt <= 0) return;
+                const fade = t > 0.62 ? 1 - (t - 0.62) / 0.38 : 1;
+                const alpha = easeOut(Math.min(rt, 1)) * 0.28 * fade;
+                const ex = sx + Math.cos(r.angle) * r.len * easeOut(Math.min(rt * 1.4, 1));
+                const ey = sunY + Math.sin(r.angle) * r.len * easeOut(Math.min(rt * 1.4, 1));
+                const grad = ctx.createLinearGradient(sx, sunY, ex, ey);
+                grad.addColorStop(0, 'rgba(255,220,80,' + alpha + ')');
+                grad.addColorStop(1, 'transparent');
+                ctx.beginPath();
+                ctx.moveTo(sx, sunY);
+                ctx.lineTo(ex, ey);
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = r.width;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // Sun glow halo
+            const glowFade = t > 0.65 ? 1 - (t - 0.65) / 0.35 : 1;
+            const haloGrad = ctx.createRadialGradient(sx, sunY, 0, sx, sunY, sunR * 0.9);
+            haloGrad.addColorStop(0,   'rgba(255,230,80,'  + 0.55 * easeOut(riseT) * glowFade + ')');
+            haloGrad.addColorStop(0.3, 'rgba(245,158,11,'  + 0.35 * easeOut(riseT) * glowFade + ')');
+            haloGrad.addColorStop(0.7, 'rgba(249,115,22,'  + 0.12 * easeOut(riseT) * glowFade + ')');
+            haloGrad.addColorStop(1,   'transparent');
+            ctx.beginPath();
+            ctx.arc(sx, sunY, sunR * 0.9, 0, Math.PI * 2);
+            ctx.fillStyle = haloGrad;
+            ctx.fill();
+
+            // Sun core (clipped to card)
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            ctx.clip();
+            const coreGrad = ctx.createRadialGradient(sx, sunY, 0, sx, sunY, sunMaxR * 0.18 * easeOut(riseT));
+            coreGrad.addColorStop(0,   'rgba(255,250,220,1)');
+            coreGrad.addColorStop(0.5, 'rgba(255,220,80,0.9)');
+            coreGrad.addColorStop(1,   'transparent');
+            ctx.beginPath();
+            ctx.arc(sx, sunY, sunMaxR * 0.18 * easeOut(riseT), 0, Math.PI * 2);
+            ctx.fillStyle = coreGrad;
+            ctx.fill();
+            ctx.restore();
+
+            // ── Phase 2 (0.7–1.0): fade out ──
+            if (t > 0.7) {
+                const fadeOut = easeInOut((t - 0.7) / 0.3);
+                ctx.fillStyle = 'rgba(26,15,10,' + fadeOut * 0.0 + ')';
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            if (t < 1) {
+                requestAnimationFrame(frame);
+            } else {
+                ctx.clearRect(0, 0, W, H);
+                sunriseBusy[idx] = false;
+            }
+        }
+        requestAnimationFrame(frame);
+    }
+
+    // ── Interactions ──────────────────────────────────────
+    function toggleLike(i, cardEl) {
+        stories[i].liked = !stories[i].liked;
+        const btn = document.getElementById('like-btn-' + i);
+
+        btn.classList.toggle('liked', stories[i].liked);
+
+        const svg = btn.querySelector('svg');
+        if (svg) {
+            svg.setAttribute('fill', stories[i].liked ? '#FB7185' : 'none');
+            svg.setAttribute('stroke', stories[i].liked ? '#FB7185' : 'rgba(255,248,240,0.9)');
+        }
+
+        if (stories[i].liked && cardEl) {
+            triggerSunrise(cardEl, i);
+        }
+    }
+
+    function toggleSave(i) {
+        stories[i].saved = !stories[i].saved;
+        const btn = document.getElementById('save-btn-' + i);
+        btn.classList.toggle('saved-active', stories[i].saved);
+        const svg = btn.querySelector('svg');
+        if (svg) {
+            svg.setAttribute('fill', stories[i].saved ? 'rgba(245,158,11,0.9)' : 'none');
+            svg.setAttribute('stroke', stories[i].saved ? '#F59E0B' : 'rgba(255,248,240,0.9)');
+        }
+        if (stories[i].saved) showToast('Saved to your collection');
+    }
+
+    function handleShare(i) {
+        if (navigator.share) {
+            navigator.share({ title: stories[i].headline, text: stories[i].desc }).catch(() => {});
+        } else {
+            showToast('Link copied to clipboard!');
+        }
+    }
+
+    // ── Onboarding ────────────────────────────────────────
+    const OB_STORIES = [
+        { imageQuery: 'volunteer,housing,community', imageLock: 42, tag: 'Community', tagClass: 'community',
+          headline: 'Town builds 100 homes for veterans in just 60 days' },
+        { imageQuery: 'coral,reef,ocean,underwater', imageLock: 88, tag: 'Nature', tagClass: 'nature',
+          headline: 'Coral reef restoration is working 3× faster than expected' },
+        { imageQuery: 'dog,puppy,happy', imageLock: 55, tag: 'Animals', tagClass: 'animals',
+          headline: 'Italian village adopted every stray dog — now has a waiting list' },
+        { imageQuery: 'piano,musician,concert', imageLock: 31, tag: 'Arts', tagClass: 'arts',
+          headline: "Subway busker's viral video leads to Carnegie Hall debut" },
+        { imageQuery: 'solar,energy,technology', imageLock: 73, tag: 'Science', tagClass: 'science',
+          headline: 'New solar panel design powers 40% more homes per unit' },
+        { imageQuery: 'health,running,wellness', imageLock: 19, tag: 'Health', tagClass: 'health',
+          headline: 'Study: just 20 minutes of walking a day adds years to your life' },
+        { imageQuery: 'lemonade,child,summer', imageLock: 17, tag: 'Community', tagClass: 'community',
+          headline: "8-year-old's lemonade stand raises $52,000 for cancer research" },
+        { imageQuery: 'forest,trees,green', imageLock: 44, tag: 'Nature', tagClass: 'nature',
+          headline: 'Ancient forest found thriving beneath a melting glacier' },
+    ];
+
+    const OB_TAG_STYLES = {
+        community: { bg: 'rgba(245,158,11,0.2)',  color: '#FCD34D', border: 'rgba(245,158,11,0.35)' },
+        nature:    { bg: 'rgba(52,211,153,0.18)',  color: '#6EE7B7', border: 'rgba(52,211,153,0.3)'  },
+        health:    { bg: 'rgba(251,113,133,0.18)', color: '#FCA5A5', border: 'rgba(251,113,133,0.3)' },
+        arts:      { bg: 'rgba(167,139,250,0.18)', color: '#C4B5FD', border: 'rgba(167,139,250,0.3)' },
+        science:   { bg: 'rgba(56,189,248,0.18)',  color: '#7DD3FC', border: 'rgba(56,189,248,0.3)'  },
+        animals:   { bg: 'rgba(249,115,22,0.18)',  color: '#FDBA74', border: 'rgba(249,115,22,0.3)'  },
+    };
+
+    const obSelected = new Set();
+
+    function initOnboarding() {
+        if (localStorage.getItem('warmth_onboarded')) {
+            document.getElementById('onboarding').style.display = 'none';
+            return;
+        }
+        buildObGrid();
+        document.getElementById('ob-start-btn').addEventListener('click', () => obGoTo(2));
+        document.getElementById('ob-skip').addEventListener('click', obFinish);
+        document.getElementById('ob-continue-btn').addEventListener('click', () => obGoTo(3));
+        document.getElementById('ob-finish-btn').addEventListener('click', obFinish);
+    }
+
+    function obGoTo(n) {
+        const current = document.querySelector('.ob-step.active');
+        current?.classList.add('exit');
+        setTimeout(() => current?.classList.remove('active', 'exit'), 420);
+        const next = document.getElementById('ob-step-' + n);
+        setTimeout(() => next?.classList.add('active'), 30);
+    }
+
+    function obFinish() {
+        const overlay = document.getElementById('onboarding');
+        overlay.classList.add('hidden');
+        setTimeout(() => { overlay.style.display = 'none'; }, 520);
+        localStorage.setItem('warmth_onboarded', '1');
+    }
+
+    function makeCheckSVG() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '12'); svg.setAttribute('height', '12');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', '#1A0F0A');
+        svg.setAttribute('stroke-width', '3.5');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        poly.setAttribute('points', '20 6 9 17 4 12');
+        svg.appendChild(poly);
+        return svg;
+    }
+
+    function buildObGrid() {
+        const grid = document.getElementById('ob-grid');
+        OB_STORIES.forEach((s, i) => {
+            const ts = OB_TAG_STYLES[s.tagClass];
+            const card = document.createElement('div');
+            card.className = 'ob-card';
+
+            const img = document.createElement('div');
+            img.className = 'ob-card-img';
+            img.style.backgroundImage = 'url(https://loremflickr.com/300/340/' + s.imageQuery + '?lock=' + s.imageLock + ')';
+
+            const ov = document.createElement('div');
+            ov.className = 'ob-card-overlay';
+
+            const tagEl = document.createElement('div');
+            tagEl.className = 'ob-card-tag';
+            tagEl.textContent = s.tag;
+            tagEl.style.background = ts.bg;
+            tagEl.style.color = ts.color;
+            tagEl.style.border = '1px solid ' + ts.border;
+
+            const hl = document.createElement('div');
+            hl.className = 'ob-card-headline';
+            hl.textContent = s.headline;
+
+            const check = document.createElement('div');
+            check.className = 'ob-card-check';
+            check.appendChild(makeCheckSVG());
+
+            card.appendChild(img);
+            card.appendChild(ov);
+            card.appendChild(tagEl);
+            card.appendChild(hl);
+            card.appendChild(check);
+
+            card.addEventListener('click', () => {
+                if (obSelected.has(i)) {
+                    obSelected.delete(i);
+                    card.classList.remove('selected');
+                } else {
+                    obSelected.add(i);
+                    card.classList.add('selected');
+                }
+                updateObBar();
+            });
+
+            grid.appendChild(card);
+        });
+    }
+
+    function updateObBar() {
+        const bar = document.getElementById('ob-continue-bar');
+        const countEl = document.getElementById('ob-sel-count');
+        const n = obSelected.size;
+        if (n >= 1) {
+            bar.classList.add('visible');
+            countEl.textContent = n === 1 ? '1 story selected' : n + ' stories selected';
+        } else {
+            bar.classList.remove('visible');
+        }
+    }
+
+    initOnboarding();
+
+    let toastTimeout;
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => { toast.style.opacity = '0'; }, 2200);
+    }
+</script>
+</body>
+</html>
